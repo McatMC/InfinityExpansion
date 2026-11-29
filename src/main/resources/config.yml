@@ -136,3 +136,19 @@ tiangong:
     max-ticks: 1200
     # 这些机器的电容 = 每刻耗电 × 该值，让被跳过的几轮能用存电补上
     energy-buffer-ticks: 20
+
+  # 凭空产矿的采石场（基础/高级/虚空/无尽矿机）只在这些世界运转；在其他世界（空岛等）可以放下，
+  # 放下时提示，界面里显示原因，不产出也不耗电。列表留空 = 不限制
+  quarry:
+    allowed-worlds:
+      - tg_claims
+      - tg_claims_nether
+
+  # 地理资源矿机（GEO_QUARRY）是否也只在上面的世界运转
+  geo-quarry:
+    world-restricted: true
+
+  # 面向玩家的文字
+  messages:
+    quarry-wrong-world: '&c只能在矿权地块中运转'
+    quarry-wrong-world-hint: '&7请将它放置在矿权地块内'

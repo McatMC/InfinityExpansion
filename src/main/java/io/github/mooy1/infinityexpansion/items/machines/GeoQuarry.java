@@ -17,7 +17,9 @@ import org.bukkit.block.Block;
 import org.bukkit.inventory.ItemStack;
 
 import io.github.mooy1.infinityexpansion.InfinityExpansion;
+import io.github.mooy1.infinityexpansion.items.quarries.Quarry;
 import io.github.mooy1.infinityexpansion.tiangong.CatchUpMachineBlock;
+import io.github.mooy1.infinityexpansion.tiangong.TgBalance;
 import io.github.mooy1.infinityexpansion.tiangong.TickClock;
 import io.github.thebusybiscuit.slimefun4.api.geo.GEOResource;
 import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
@@ -73,7 +75,21 @@ public final class GeoQuarry extends CatchUpMachineBlock implements RecipeDispla
     }
 
     @Override
+    protected void onPlace(@Nonnull org.bukkit.event.block.BlockPlaceEvent e, @Nonnull Block b) {
+        super.onPlace(e, b);
+        if (TgBalance.GEO_QUARRY_WORLD_RESTRICTED && !TgBalance.isQuarryWorld(b.getWorld())) {
+            e.getPlayer().sendMessage(io.github.thebusybiscuit.slimefun4.libraries.dough.common.ChatColors.color(TgBalance.QUARRY_WRONG_WORLD));
+        }
+    }
+
+    @Override
     protected int process(Block b, BlockMenu inv, int ticks) {
+        if (TgBalance.GEO_QUARRY_WORLD_RESTRICTED && !TgBalance.isQuarryWorld(b.getWorld())) {
+            if (inv.hasViewer()) {
+                inv.replaceExistingItem(STATUS, Quarry.WRONG_WORLD);
+            }
+            return 0;
+        }
         int progress = TickClock.getInt(b.getLocation(), PROGRESS_KEY, 0) + ticks;
         int count = progress / this.ticksPerOutput;
         if (count == 0) {

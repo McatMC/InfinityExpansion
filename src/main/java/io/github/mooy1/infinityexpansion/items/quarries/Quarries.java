@@ -31,6 +31,7 @@ public final class Quarries {
             Material.CHISELED_SANDSTONE,
             "&9基础矿机",
             "&7自动挖主世界矿物",
+            "&c只能在矿权地块中运转",
             "",
             MachineLore.speed(1),
             MachineLore.energyPerSecond(300)
@@ -40,6 +41,7 @@ public final class Quarries {
             Material.CHISELED_RED_SANDSTONE,
             "&c高级矿机",
             "&7自动挖主世界和下界矿物",
+            "&c只能在矿权地块中运转",
             "",
             MachineLore.speed(2),
             MachineLore.energyPerSecond(900)
@@ -49,6 +51,7 @@ public final class Quarries {
             Material.CHISELED_NETHER_BRICKS,
             "&8虚空矿机",
             "&7自动挖主世界和下界矿物",
+            "&c只能在矿权地块中运转",
             "",
             MachineLore.speed(6),
             MachineLore.energyPerSecond(3600)
@@ -58,6 +61,7 @@ public final class Quarries {
             Material.CHISELED_POLISHED_BLACKSTONE,
             "&b无尽矿机",
             "&7自动挖主世界和下界矿物",
+            "&c只能在矿权地块中运转",
             "",
             MachineLore.speed(64),
             MachineLore.energyPerSecond(36000)

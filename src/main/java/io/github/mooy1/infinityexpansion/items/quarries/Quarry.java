@@ -11,15 +11,18 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.inventory.ItemStack;
 
 import io.github.mooy1.infinityexpansion.InfinityExpansion;
 import io.github.mooy1.infinityexpansion.tiangong.CatchUpMachineBlock;
+import io.github.mooy1.infinityexpansion.tiangong.TgBalance;
 import io.github.mooy1.infinityexpansion.tiangong.TickClock;
 import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
 import io.github.thebusybiscuit.slimefun4.core.attributes.RecipeDisplayItem;
+import io.github.thebusybiscuit.slimefun4.libraries.dough.common.ChatColors;
 import io.github.thebusybiscuit.slimefun4.libraries.dough.items.CustomItemStack;
 import io.github.thebusybiscuit.slimefun4.utils.ChestMenuUtils;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
@@ -51,6 +54,9 @@ public final class Quarry extends CatchUpMachineBlock implements RecipeDisplayIt
             27, 28, 29, 30, 31, 32, 33, 34, 35,
             36, 37, 38, 39, 40, 41, 42, 43, 44
     };
+    /** 天工：凭空产矿只允许在矿权地块世界（tiangong.quarry.allowed-worlds） */
+    public static final ItemStack WRONG_WORLD = new CustomItemStack(Material.RED_STAINED_GLASS_PANE,
+            TgBalance.QUARRY_WRONG_WORLD, TgBalance.QUARRY_WRONG_WORLD_HINT);
     private static final int OSCILLATOR_SLOT = 49;
     private static final int STATUS_SLOT = 4;
 
@@ -102,7 +108,21 @@ public final class Quarry extends CatchUpMachineBlock implements RecipeDisplayIt
     }
 
     @Override
+    protected void onPlace(BlockPlaceEvent e, Block b) {
+        super.onPlace(e, b);
+        if (!TgBalance.isQuarryWorld(b.getWorld())) {
+            e.getPlayer().sendMessage(ChatColors.color(TgBalance.QUARRY_WRONG_WORLD));
+        }
+    }
+
+    @Override
     protected int process(Block b, BlockMenu inv, int ticks) {
+        if (!TgBalance.isQuarryWorld(b.getWorld())) {
+            if (inv.hasViewer()) {
+                inv.replaceExistingItem(STATUS_SLOT, WRONG_WORLD);
+            }
+            return 0;
+        }
         if (inv.hasViewer()) {
             inv.replaceExistingItem(STATUS_SLOT, MINING);
         }

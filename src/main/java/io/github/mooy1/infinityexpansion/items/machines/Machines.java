@@ -113,6 +113,7 @@ public final class Machines {
             "&7利用电力缓慢获取地理资源",
             "&7无需地形扫描",
             "&7不受剩余地理资源数量影响",
+            "&c只能在矿权地块中运转",
             "",
             MachineLore.energyPerSecond(GEO_QUARRY_ENERGY)
     );
