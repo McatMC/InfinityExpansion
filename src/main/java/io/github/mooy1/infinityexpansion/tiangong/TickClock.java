@@ -88,6 +88,13 @@ public final class TickClock implements Listener {
             chunk.put(key, new long[] { now, rate / 2 });
             return 1;
         }
+        return advance(entry, now, rate, maxCatchUp());
+    }
+
+    /**
+     * 纯计算（单测用）：entry = {上次的游戏刻, 不足一个周期的余量}；返回本次应结算的粘液刻数并更新 entry。
+     */
+    static int advance(long[] entry, long now, int rate, int max) {
         long diff = now - entry[0];
         entry[0] = now;
         if (diff < 0) {
@@ -96,7 +103,6 @@ public final class TickClock implements Listener {
         long credit = entry[1] + diff;
         long rounds = credit / rate;
         credit -= rounds * rate;
-        int max = maxCatchUp();
         if (rounds > max) {
             rounds = max;
             credit = rate / 2;
