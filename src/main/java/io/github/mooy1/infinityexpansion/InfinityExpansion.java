@@ -27,6 +27,7 @@ import io.github.mooy1.infinityexpansion.items.mobdata.MobData;
 import io.github.mooy1.infinityexpansion.items.quarries.Quarries;
 import io.github.mooy1.infinityexpansion.items.storage.Storage;
 import io.github.mooy1.infinityexpansion.items.storage.StorageSaveFix;
+import io.github.mooy1.infinityexpansion.tiangong.TickClock;
 import io.github.mooy1.infinitylib.common.Scheduler;
 import io.github.mooy1.infinitylib.core.AbstractAddon;
 import io.github.mooy1.infinitylib.metrics.bukkit.Metrics;
@@ -75,6 +76,7 @@ public final class InfinityExpansion extends AbstractAddon {
                 .addSub(new PrintItem())
                 .addSub(new UpgradeItem());
 
+        TickClock.setup(this);
         Groups.setup(this);
         MobData.setup(this);
         Materials.setup(this);

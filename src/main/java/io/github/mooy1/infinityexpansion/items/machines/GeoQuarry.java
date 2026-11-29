@@ -17,7 +17,8 @@ import org.bukkit.block.Block;
 import org.bukkit.inventory.ItemStack;
 
 import io.github.mooy1.infinityexpansion.InfinityExpansion;
-import io.github.mooy1.infinitylib.machines.AbstractMachineBlock;
+import io.github.mooy1.infinityexpansion.tiangong.CatchUpMachineBlock;
+import io.github.mooy1.infinityexpansion.tiangong.TickClock;
 import io.github.thebusybiscuit.slimefun4.api.geo.GEOResource;
 import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
@@ -31,9 +32,11 @@ import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenuPreset;
 
 @ParametersAreNonnullByDefault
-public final class GeoQuarry extends AbstractMachineBlock implements RecipeDisplayItem {
+public final class GeoQuarry extends CatchUpMachineBlock implements RecipeDisplayItem {
 
     private static final int STATUS = 4;
+    /** 天工：进度刻数存在方块数据里（按方块累计） */
+    private static final String PROGRESS_KEY = "tg_progress";
     private static final int[] OUTPUT_SLOTS = { 29, 30, 31, 32, 33, 38, 39, 40, 41, 42 };
 
     private final Map<Pair<Biome, World.Environment>, RandomizedSet<ItemStack>> recipes = new HashMap<>();
@@ -70,39 +73,54 @@ public final class GeoQuarry extends AbstractMachineBlock implements RecipeDispl
     }
 
     @Override
-    protected boolean process(Block b, BlockMenu inv) {
-        if (InfinityExpansion.slimefunTickCount() % this.ticksPerOutput != 0) {
+    protected int process(Block b, BlockMenu inv, int ticks) {
+        int progress = TickClock.getInt(b.getLocation(), PROGRESS_KEY, 0) + ticks;
+        int count = progress / this.ticksPerOutput;
+        if (count == 0) {
+            TickClock.setInt(b.getLocation(), PROGRESS_KEY, progress);
             if (inv.hasViewer()) {
                 inv.replaceExistingItem(STATUS, new CustomItemStack(Material.LIME_STAINED_GLASS_PANE, "&a正在钻探..."));
             }
-            return true;
+            return ticks;
         }
 
-        ItemStack output = this.recipes.computeIfAbsent(new Pair<>(b.getBiome(), b.getWorld().getEnvironment()), k -> {
-            RandomizedSet<ItemStack> set = new RandomizedSet<>();
+        RandomizedSet<ItemStack> set = this.recipes.computeIfAbsent(new Pair<>(b.getBiome(), b.getWorld().getEnvironment()), k -> {
+            RandomizedSet<ItemStack> s = new RandomizedSet<>();
             for (GEOResource resource : Slimefun.getRegistry().getGEOResources().values()) {
                 if (resource.isObtainableFromGEOMiner()) {
                     int supply = resource.getDefaultSupply(b.getWorld().getEnvironment(), b.getBiome());
                     if (supply > 0) {
-                        set.add(resource.getItem(), supply);
+                        s.add(resource.getItem(), supply);
                     }
                 }
             }
-            return set;
-        }).getRandom();
+            return s;
+        });
 
-        if (!inv.fits(output, OUTPUT_SLOTS)) {
+        int produced = 0;
+        while (produced < count) {
+            ItemStack output = set.getRandom();
+            if (!inv.fits(output, OUTPUT_SLOTS)) {
+                break;
+            }
+            inv.pushItem(output.clone(), OUTPUT_SLOTS);
+            produced++;
+        }
+
+        if (produced < count) {
+            // 输出满了：最多保留一次待出的进度，之后停机不扣电
+            TickClock.setInt(b.getLocation(), PROGRESS_KEY, this.ticksPerOutput);
             if (inv.hasViewer()) {
                 inv.replaceExistingItem(STATUS, NO_ROOM_ITEM);
             }
-            return false;
+            return produced == 0 ? 0 : ticks;
         }
 
-        inv.pushItem(output.clone(), OUTPUT_SLOTS);
+        TickClock.setInt(b.getLocation(), PROGRESS_KEY, progress % this.ticksPerOutput);
         if (inv.hasViewer()) {
             inv.replaceExistingItem(STATUS, new CustomItemStack(Material.LIME_STAINED_GLASS_PANE, "&a已获取!"));
         }
-        return true;
+        return ticks;
     }
 
     @Override

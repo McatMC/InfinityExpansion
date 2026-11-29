@@ -10,9 +10,12 @@ import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.inventory.ItemStack;
 
 import io.github.mooy1.infinityexpansion.InfinityExpansion;
+import io.github.mooy1.infinityexpansion.tiangong.TgBalance;
+import io.github.mooy1.infinityexpansion.tiangong.TickClock;
 import io.github.mooy1.infinityexpansion.utils.Util;
 import io.github.mooy1.infinitylib.common.StackUtils;
 import io.github.mooy1.infinitylib.machines.AbstractMachineBlock;
@@ -42,6 +45,9 @@ public final class MobSimulationChamber extends TickingMenuBlock implements Ener
             40, 41, 42, 43
     };
     private static final int XP_SLOT = 46;
+    /** 天工：进度刻数与累计模拟次数存在方块数据里（按方块累计，不再看全服计数取模） */
+    private static final String PROGRESS_KEY = "tg_progress";
+    private static final String CYCLES_KEY = "tg_cycles";
 
     private final int energy;
     private final int interval;
@@ -67,7 +73,14 @@ public final class MobSimulationChamber extends TickingMenuBlock implements Ener
 
     @Override
     public int getCapacity() {
-        return this.energy + Math.max(MobDataTier.BOSS.energy, this.energy * 9);
+        // 天工：放大到能存下 energy-buffer-ticks 刻的电，被降频跳过的几轮可以用存电补上
+        return (this.energy + Math.max(MobDataTier.BOSS.energy, this.energy * 9)) * TgBalance.CATCH_UP_BUFFER_TICKS;
+    }
+
+    @Override
+    protected void onPlace(@Nonnull BlockPlaceEvent e, @Nonnull Block b) {
+        super.onPlace(e, b);
+        TickClock.forget(b.getLocation());
     }
 
     @Override
@@ -135,6 +148,12 @@ public final class MobSimulationChamber extends TickingMenuBlock implements Ener
 
     @Override
     protected void tick(@Nonnull Block b, @Nonnull BlockMenu inv) {
+        Location l = b.getLocation();
+        int elapsed = TickClock.elapsed(l);
+        if (elapsed <= 0) {
+            return;
+        }
+
         ItemStack input = inv.getItemInSlot(CARD_SLOT);
 
         if (input == null) {
@@ -151,37 +170,55 @@ public final class MobSimulationChamber extends TickingMenuBlock implements Ener
         }
 
         int energy = card.tier.energy + this.energy;
+        int ticks = Math.min(elapsed, getCharge(l) / energy);
 
-        if (getCharge(b.getLocation()) < energy) {
+        if (ticks <= 0) {
             if (inv.hasViewer()) {
                 inv.replaceExistingItem(STATUS_SLOT, AbstractMachineBlock.NO_ENERGY_ITEM);
             }
             return;
         }
 
-        removeCharge(b.getLocation(), energy);
+        removeCharge(l, ticks * energy);
 
-        int xp = Util.getIntData("xp", b.getLocation());
+        int xp = Util.getIntData("xp", l);
+
+        int progress = TickClock.getInt(l, PROGRESS_KEY, 0) + ticks;
+        int count = progress / this.interval;
+        TickClock.setInt(l, PROGRESS_KEY, progress % this.interval);
+
+        if (count > 0) {
+            xp += card.tier.xp * count;
+            StorageCacheUtils.setData(l, "xp", String.valueOf(xp));
+
+            int cycles = TickClock.getInt(l, CYCLES_KEY, 0);
+            boolean full = false;
+            for (int i = 0 ; i < count ; i++) {
+                cycles = (cycles + 1) % card.tier.dropEvery;
+                if (cycles != 0) {
+                    continue;
+                }
+                ItemStack item = card.drops.getRandom();
+                if (inv.fits(item, OUTPUT_SLOTS)) {
+                    inv.pushItem(item.clone(), OUTPUT_SLOTS);
+                }
+                else {
+                    full = true;
+                }
+            }
+            TickClock.setInt(l, CYCLES_KEY, cycles);
+            if (full && inv.hasViewer()) {
+                inv.replaceExistingItem(STATUS_SLOT, NO_ROOM_ITEM);
+                inv.replaceExistingItem(XP_SLOT, makeXpItem(xp));
+                return;
+            }
+        }
 
         if (inv.hasViewer()) {
             inv.replaceExistingItem(STATUS_SLOT, new CustomItemStack(Material.LIME_STAINED_GLASS_PANE,
                     "&a模拟中... (" + MachineLore.formatEnergy(energy) + " J/s)")
             );
             inv.replaceExistingItem(XP_SLOT, makeXpItem(xp));
-        }
-
-        if (InfinityExpansion.slimefunTickCount() % this.interval != 0) {
-            return;
-        }
-
-        StorageCacheUtils.setData(b.getLocation(), "xp", String.valueOf(xp + card.tier.xp));
-
-        ItemStack item = card.drops.getRandom();
-        if (inv.fits(item, OUTPUT_SLOTS)) {
-            inv.pushItem(item.clone(), OUTPUT_SLOTS);
-        }
-        else if (inv.hasViewer()) {
-            inv.replaceExistingItem(STATUS_SLOT, NO_ROOM_ITEM);
         }
     }
 }

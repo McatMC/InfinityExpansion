@@ -14,7 +14,8 @@ import org.bukkit.inventory.ItemStack;
 
 import io.github.mooy1.infinityexpansion.InfinityExpansion;
 import io.github.mooy1.infinityexpansion.items.materials.Materials;
-import io.github.mooy1.infinitylib.machines.AbstractMachineBlock;
+import io.github.mooy1.infinityexpansion.tiangong.CatchUpMachineBlock;
+import io.github.mooy1.infinityexpansion.tiangong.TickClock;
 import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
@@ -28,7 +29,7 @@ import me.mrCookieSlime.Slimefun.api.inventory.BlockMenuPreset;
  *
  * @author Mooy1
  */
-public final class VoidHarvester extends AbstractMachineBlock implements RecipeDisplayItem {
+public final class VoidHarvester extends CatchUpMachineBlock implements RecipeDisplayItem {
 
     public static final RecipeType TYPE = new RecipeType(InfinityExpansion.createKey("void_harvester"), Machines.VOID_HARVESTER);
 
@@ -36,46 +37,49 @@ public final class VoidHarvester extends AbstractMachineBlock implements RecipeD
     private static final int TIME = 1024;
 
     private final int speed;
+    private final int time;
 
     public VoidHarvester(ItemGroup category, SlimefunItemStack item, RecipeType type, ItemStack[] recipe, int speed) {
+        this(category, item, type, recipe, speed, TIME);
+    }
+
+    public VoidHarvester(ItemGroup category, SlimefunItemStack item, RecipeType type, ItemStack[] recipe, int speed, int time) {
         super(category, item, type, recipe);
         this.speed = speed;
+        this.time = time;
     }
 
     @Override
-    protected boolean process(@Nonnull Block b, @Nonnull BlockMenu inv) {
-        int progress = Integer.parseInt(getProgress(b));
+    protected int process(@Nonnull Block b, @Nonnull BlockMenu inv, int ticks) {
+        // 天工：按经过的刻数累计进度（键缺失或损坏时从 0 开始，原来会抛异常）；满一次出一个，余数保留
+        int progress = TickClock.getInt(b.getLocation(), "progress", 0);
+        ItemStack output = Materials.VOID_BIT;
 
-        if (progress >= TIME) { //reached full progress
-
-            ItemStack output = Materials.VOID_BIT;
-
-            if (inv.fits(output, OUTPUT_SLOTS)) {
-
-                inv.pushItem(output.clone(), OUTPUT_SLOTS);
-
-                progress = this.speed;
-
+        if (progress >= this.time && !inv.fits(output, OUTPUT_SLOTS)) {
+            if (inv.hasViewer()) {
+                inv.replaceExistingItem(getStatusSlot(), NO_ROOM_ITEM);
             }
-            else {
-                if (inv.hasViewer()) {
-                    inv.replaceExistingItem(getStatusSlot(), NO_ROOM_ITEM);
-                }
-                return false;
-            }
+            return 0;
         }
-        else {
-            progress += this.speed;
+
+        progress += this.speed * ticks;
+        while (progress >= this.time) {
+            if (!inv.fits(output, OUTPUT_SLOTS)) {
+                progress = this.time;
+                break;
+            }
+            inv.pushItem(output.clone(), OUTPUT_SLOTS);
+            progress -= this.time;
         }
 
         setProgress(b, progress);
         if (inv.hasViewer()) { //update status
             inv.replaceExistingItem(getStatusSlot(), new CustomItemStack(Material.LIME_STAINED_GLASS_PANE,
-                    "&a收集中 - " + progress * 100 / TIME + "%",
-                    "&7(" + progress + "/" + TIME + ")"
+                    "&a收集中 - " + progress * 100 / this.time + "%",
+                    "&7(" + progress + "/" + this.time + ")"
             ));
         }
-        return true;
+        return ticks;
     }
 
     @Override

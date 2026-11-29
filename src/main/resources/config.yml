@@ -124,3 +124,15 @@ infinity-enchant-levels:
     unbreakable: true
     protection: 20
     thorns: 10
+
+# ==================== 天工开物修改版（无尽贪婪·天工版） ====================
+# 改动的原值、新值与理由见 docs/balance-tiangong.md
+tiangong:
+
+  # 按方块补 tick：采石场、生物模拟室、自动农场/植树机、虚空收割机、地理资源矿机、石材工厂
+  # 不再看全服计数取模，被弹性降频跳过的粘液刻下次按经过的刻数补上
+  catch-up:
+    # 单次最多补多少个粘液刻（1200 = 10 分钟）
+    max-ticks: 1200
+    # 这些机器的电容 = 每刻耗电 × 该值，让被跳过的几轮能用存电补上
+    energy-buffer-ticks: 20

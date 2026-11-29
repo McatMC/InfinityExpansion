@@ -13,8 +13,8 @@ import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.inventory.ItemStack;
 
-import io.github.mooy1.infinityexpansion.InfinityExpansion;
-import io.github.mooy1.infinitylib.machines.AbstractMachineBlock;
+import io.github.mooy1.infinityexpansion.tiangong.CatchUpMachineBlock;
+import io.github.mooy1.infinityexpansion.tiangong.TickClock;
 import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
@@ -23,7 +23,7 @@ import io.github.thebusybiscuit.slimefun4.libraries.dough.items.CustomItemStack;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenuPreset;
 
-public final class GrowingMachine extends AbstractMachineBlock implements RecipeDisplayItem {
+public final class GrowingMachine extends CatchUpMachineBlock implements RecipeDisplayItem {
 
     private static final int[] OUTPUT_SLOTS = {
             13, 14, 15, 16,
@@ -33,6 +33,8 @@ public final class GrowingMachine extends AbstractMachineBlock implements Recipe
     };
     private static final int[] INPUT_SLOTS = { 37 };
     private static final int STATUS_SLOT = 10;
+    /** 天工：进度刻数存在方块数据里（按方块累计） */
+    private static final String PROGRESS_KEY = "tg_progress";
     private static final ItemStack GROWING = new CustomItemStack(Material.LIME_STAINED_GLASS_PANE, "&a生长中...");
     private static final ItemStack INPUT_PLANT = new CustomItemStack(Material.BLUE_STAINED_GLASS_PANE, "&9放入一个作物!");
 
@@ -46,27 +48,30 @@ public final class GrowingMachine extends AbstractMachineBlock implements Recipe
     }
 
     @Override
-    protected boolean process(@Nonnull Block b, @Nonnull BlockMenu menu) {
+    protected int process(@Nonnull Block b, @Nonnull BlockMenu menu, int ticks) {
         ItemStack input = menu.getItemInSlot(INPUT_SLOTS[0]);
         if (input != null && this.recipes.containsKey(input.getType())) {
             if (menu.hasViewer()) {
                 menu.replaceExistingItem(STATUS_SLOT, GROWING);
             }
-            if (InfinityExpansion.slimefunTickCount() % this.ticksPerOutput == 0) {
-                ItemStack[] output = this.recipes.get(input.getType());
-                if (output != null) {
+            int progress = TickClock.getInt(b.getLocation(), PROGRESS_KEY, 0) + ticks;
+            int count = progress / this.ticksPerOutput;
+            TickClock.setInt(b.getLocation(), PROGRESS_KEY, progress % this.ticksPerOutput);
+            ItemStack[] output = this.recipes.get(input.getType());
+            if (output != null) {
+                for (int i = 0 ; i < count ; i++) {
                     for (ItemStack item : output) {
                         menu.pushItem(item.clone(), OUTPUT_SLOTS);
                     }
                 }
             }
-            return true;
+            return ticks;
         }
         else {
             if (menu.hasViewer()) {
                 menu.replaceExistingItem(STATUS_SLOT, INPUT_PLANT);
             }
-            return false;
+            return 0;
         }
     }
 

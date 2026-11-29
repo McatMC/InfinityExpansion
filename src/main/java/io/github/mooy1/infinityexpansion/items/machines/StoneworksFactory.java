@@ -16,7 +16,8 @@ import org.bukkit.block.Block;
 import org.bukkit.inventory.ItemStack;
 
 import io.github.mooy1.infinityexpansion.InfinityExpansion;
-import io.github.mooy1.infinitylib.machines.AbstractMachineBlock;
+import io.github.mooy1.infinityexpansion.tiangong.CatchUpMachineBlock;
+import io.github.mooy1.infinityexpansion.tiangong.TickClock;
 import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
@@ -32,12 +33,14 @@ import me.mrCookieSlime.Slimefun.api.inventory.DirtyChestMenu;
  * Turns cobble into stuff
  */
 @ParametersAreNonnullByDefault
-public final class StoneworksFactory extends AbstractMachineBlock implements RecipeDisplayItem, NotHopperable {
+public final class StoneworksFactory extends CatchUpMachineBlock implements RecipeDisplayItem, NotHopperable {
 
     private static final int[] PROCESS_BORDER = { 0, 1, 2, 3, 4, 5, 18, 19, 20, 21, 22, 23 };
     private static final int[] OUT_BORDER = { 6, 7, 8, 17, 24, 25, 26 };
     private static final int[] OUTPUT_SLOTS = { 16 };
     private static final int STATUS_SLOT = 9;
+    /** 天工：四道工序的相位按方块记录（原来看全服计数 % 4，降频后可能只剩其中一两道） */
+    private static final String PHASE_KEY = "tg_phase";
     private static final int[] CHOICE_SLOTS = { 11, 13, 15 };
     private static final int[] PROCESS_SLOTS = { 10, 12, 14 };
     private static final ItemStack COBBLE_GEN = new CustomItemStack(Material.GRAY_CONCRETE, "&8圆石生成器");
@@ -169,20 +172,24 @@ public final class StoneworksFactory extends AbstractMachineBlock implements Rec
     }
 
     @Override
-    protected boolean process(Block b, BlockMenu inv) {
+    protected int process(Block b, BlockMenu inv, int ticks) {
         if (inv.hasViewer()) {
             inv.replaceExistingItem(STATUS_SLOT, PROCESSING);
         }
-        int tick = InfinityExpansion.slimefunTickCount() % 4;
-
-        if (tick == 3) {
-            inv.pushItem(new ItemStack(Material.COBBLESTONE), PROCESS_SLOTS[0]);
+        Location l = b.getLocation();
+        int phase = TickClock.getInt(l, PHASE_KEY, 0);
+        for (int i = 0 ; i < ticks ; i++) {
+            int tick = phase & 3;
+            if (tick == 3) {
+                inv.pushItem(new ItemStack(Material.COBBLESTONE), PROCESS_SLOTS[0]);
+            }
+            else {
+                process(tick, inv, l);
+            }
+            phase = (phase + 1) & 3;
         }
-        else {
-            process(tick, inv, b.getLocation());
-        }
-
-        return true;
+        TickClock.setInt(l, PHASE_KEY, phase);
+        return ticks;
     }
 
     @Override

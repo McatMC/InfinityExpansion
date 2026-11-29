@@ -25,11 +25,18 @@ public enum MobDataTier {
     final int xp;
     final int energy;
     final Material material;
+    /** 天工：每模拟几次才掉落一次（1 = 每次都掉，原版行为） */
+    final int dropEvery;
 
     MobDataTier(int xp, int energy, Material material) {
+        this(xp, energy, material, 1);
+    }
+
+    MobDataTier(int xp, int energy, Material material, int dropEvery) {
         this.xp = (int) (xp * MobSimulationChamber.XP_MULTIPLIER);
         this.energy = energy;
         this.material = material;
+        this.dropEvery = Math.max(1, dropEvery);
     }
 
 }
