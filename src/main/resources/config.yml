@@ -175,6 +175,7 @@ tiangong:
   messages:
     quarry-wrong-world: '&c只能在矿权地块中运转'
     quarry-wrong-world-hint: '&7请将它放置在矿权地块内'
+    locked: '该物品所属的科技层尚未开放'
 
   # 自动农场（BASIC/ADVANCED/INFINITY_VIRTUAL_FARM）产出周期倍率（原 1，即 300/60/12 粘液刻）
   virtual-farm:
@@ -205,3 +206,7 @@ tiangong:
   # 无尽锭（冶炼炉）配方中每种材料的数量（原 1）
   infinity-ingot:
     recipe-amount: 2
+
+  # 无尽工作台、存储锻造台、生物芯片注入器等自有合成机，是否拒绝合成 MiaoSkyCore 尚未开放的物品
+  locks:
+    respect-miaoskycore: true

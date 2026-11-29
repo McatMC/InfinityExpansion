@@ -2,7 +2,11 @@ package io.github.mooy1.infinityexpansion.items.storage;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
+import org.bukkit.block.Block;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+
+import io.github.mooy1.infinityexpansion.tiangong.LockGate;
 
 import io.github.mooy1.infinitylib.machines.CraftingBlock;
 import io.github.mooy1.infinitylib.machines.MachineRecipeType;
@@ -24,6 +28,19 @@ public final class StorageForge extends CraftingBlock {
     public StorageForge(ItemGroup category, SlimefunItemStack stack, RecipeType type, ItemStack[] recipe) {
         super(category, stack, type, recipe);
         addRecipesFrom(TYPE);
+    }
+
+    @Override
+    protected void craft(Block b, BlockMenu menu, Player p) {
+        // 天工：MiaoSkyCore 未开放的物品不能在这里合成
+        int[] slots = this.layout.inputSlots();
+        ItemStack[] input = new ItemStack[slots.length];
+        for (int i = 0 ; i < slots.length ; i++) {
+            input[i] = menu.getItemInSlot(slots[i]);
+        }
+        if (!LockGate.denyCraft(p, getOutput(input), input)) {
+            super.craft(b, menu, p);
+        }
     }
 
     @Override

@@ -80,5 +80,6 @@ public final class TgBalance {
 
     /* 自有合成机是否遵守 MiaoSkyCore 的科技层锁定 */
     public static final boolean RESPECT_LOCKS = c().getBoolean("tiangong.locks.respect-miaoskycore");
+    public static final String LOCKED_MESSAGE = c().getString("tiangong.messages.locked", "该物品所属的科技层尚未开放");
 
 }

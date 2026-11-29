@@ -1,5 +1,7 @@
 package io.github.mooy1.infinityexpansion.items.blocks;
 
+import io.github.mooy1.infinityexpansion.tiangong.LockGate;
+
 import javax.annotation.Nonnull;
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -83,9 +85,19 @@ public final class InfinityWorkbench extends io.github.mooy1.infinitylib.machine
                     ChatColor.GREEN + "当前电力: " + ChatColor.RED + charge + ChatColor.GREEN + "/" + this.energy + " J"
             );
         }
-        else {
+        else if (!tgLocked(menu, p)) {
             super.craft(b, menu, p);
         }
+    }
+
+    /** 天工：MiaoSkyCore 未开放的物品不能在这里合成 */
+    private boolean tgLocked(BlockMenu menu, Player p) {
+        int[] slots = this.layout.inputSlots();
+        ItemStack[] input = new ItemStack[slots.length];
+        for (int i = 0 ; i < slots.length ; i++) {
+            input[i] = menu.getItemInSlot(slots[i]);
+        }
+        return LockGate.denyCraft(p, getOutput(input), input);
     }
 
     @Override
