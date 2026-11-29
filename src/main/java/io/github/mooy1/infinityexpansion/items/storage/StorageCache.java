@@ -30,6 +30,9 @@ import io.github.thebusybiscuit.slimefun4.libraries.dough.items.CustomItemStack;
 import io.github.thebusybiscuit.slimefun4.utils.tags.SlimefunTag;
 import me.mrCookieSlime.CSCoreLibPlugin.Configuration.Config;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
+import com.xzavier0722.mc.plugin.slimefun4.storage.util.DataUtils;
+import javax.annotation.Nullable;
+import java.util.logging.Level;
 
 import net.guizhanss.guizhanlib.minecraft.helper.inventory.ItemStackHelper;
 
@@ -56,6 +59,7 @@ public final class StorageCache {
     /* BlockStorage keys */
     private static final String STORED_AMOUNT = "stored"; // amount key in block data
     private static final String VOID_EXCESS = "void_excess"; // void excess true or null key
+    private static final String STORED_ITEM = "stored_item"; // serialized stored item, the source of truth
 
     /* Menu Items */
     private static final ItemStack EMPTY_ITEM = new CustomItemStack(Material.BARRIER, meta -> {
@@ -81,44 +85,16 @@ public final class StorageCache {
     @Setter
     @Getter
     private int amount;
+    private boolean loaded;
 
     StorageCache(StorageUnit storageUnit, BlockMenu menu) {
         this.storageUnit = storageUnit;
         this.menu = menu;
 
-        // load data
+        // load data (also restores the stored item type)
         reloadData();
-
-        if (isEmpty()) {
-            // empty
+        if (!this.loaded) {
             setEmptyDisplayName();
-            menu.replaceExistingItem(DISPLAY_SLOT, EMPTY_ITEM);
-        }
-        else {
-            // something is stored
-            ItemStack display = menu.getItemInSlot(DISPLAY_SLOT);
-            if (display != null) {
-                ItemMeta copy = display.getItemMeta();
-                // fix if they somehow store the empty item
-                if (copy.getPersistentDataContainer().has(EMPTY_KEY, PersistentDataType.BYTE)) {
-                    // attempt to recover the correct item from output
-                    ItemStack output = menu.getItemInSlot(OUTPUT_SLOT);
-                    if (output != null) {
-                        setStored(output);
-                        menu.replaceExistingItem(OUTPUT_SLOT, null);
-                    }
-                    else {
-                        // no output to recover
-                        menu.replaceExistingItem(DISPLAY_SLOT, EMPTY_ITEM);
-                        setEmptyDisplayName();
-                        this.amount = 0;
-                    }
-                }
-                else {
-                    // load the item in menu
-                    load(display, copy);
-                }
-            }
         }
 
         // void excess handler
@@ -259,11 +235,15 @@ public final class StorageCache {
         }
 
         ItemStack drop = this.storageUnit.getItem().clone();
-        ItemStack displayItem = this.menu.getItemInSlot(DISPLAY_SLOT);
-        if (displayItem == null || displayItem.getType().isAir()) {
+        if (this.material == null) {
             e.getPlayer().sendMessage(ChatColor.RED + "物品丢失，无法恢复");
         } else {
-            drop.setItemMeta(StorageUnit.saveToStack(drop.getItemMeta(), this.menu.getItemInSlot(DISPLAY_SLOT), this.displayName, this.amount));
+            // build the saved item from the cached type, not from the item currently in the display slot
+            ItemStack displayItem = createItem(1);
+            ItemMeta displayMeta = displayItem.getItemMeta();
+            displayMeta.getPersistentDataContainer().set(DISPLAY_KEY, PersistentDataType.BYTE, (byte) 1);
+            displayItem.setItemMeta(displayMeta);
+            drop.setItemMeta(StorageUnit.saveToStack(drop.getItemMeta(), displayItem, this.displayName, this.amount));
             e.getPlayer().sendMessage(ChatColor.GREEN + "物品仍保存在存储单元中");
         }
         drops.add(drop);
@@ -277,6 +257,39 @@ public final class StorageCache {
         String amt = blockData.getData(STORED_AMOUNT);
         this.amount = amt == null ? 0 : Integer.parseInt(amt);
         this.voidExcess = "true".equals(blockData.getData(VOID_EXCESS));
+        this.loaded = true;
+        restoreStoredType();
+    }
+
+    /**
+     * Brings the cached item type and the display slot in line with the block data.
+     * The item type recorded in the block data is the source of truth, the display slot
+     * is only a view: an item that merely sits in the menu is never trusted.
+     */
+    private void restoreStoredType() {
+        if (isEmpty()) {
+            setEmpty();
+            return;
+        }
+        ItemStack recorded = readRecordedItem();
+        ItemStack display = this.menu.getItemInSlot(DISPLAY_SLOT);
+        if (recorded != null) {
+            setStored(recorded);
+        }
+        else if (display != null && !display.getType().isAir() && display.hasItemMeta()
+                && display.getItemMeta().getPersistentDataContainer().has(DISPLAY_KEY, PersistentDataType.BYTE)) {
+            // unit created before the item type was recorded: migrate from the display slot
+            load(display, display.getItemMeta());
+        }
+        else {
+            // amount > 0 but the stored type is unknown (display slot empty, showing the empty item,
+            // or holding a foreign item). The amount cannot be attributed to any item, so reset instead
+            // of letting the next item that lands in the display/output slot inherit it.
+            InfinityExpansion.log(Level.WARNING, "Storage unit at " + this.menu.getLocation()
+                    + " had " + this.amount + " items of unknown type, resetting to empty");
+            setEmpty();
+            StorageCacheUtils.setData(this.menu.getLocation(), STORED_AMOUNT, "0");
+        }
     }
 
     void load(ItemStack stored, ItemMeta copy) {
@@ -294,6 +307,34 @@ public final class StorageCache {
         }
         setDisplayName(ItemStackHelper.getDisplayName(stored));
         this.material = stored.getType();
+        recordStoredItem();
+    }
+
+    /**
+     * Writes the stored item type into the block data, next to the amount.
+     */
+    private void recordStoredItem() {
+        if (this.material == null) {
+            StorageCacheUtils.removeData(this.menu.getLocation(), STORED_ITEM);
+        }
+        else {
+            StorageCacheUtils.setData(this.menu.getLocation(), STORED_ITEM, DataUtils.serializeItemStack(createItem(1)));
+        }
+    }
+
+    @Nullable
+    private ItemStack readRecordedItem() {
+        String data = StorageCacheUtils.getData(this.menu.getLocation(), STORED_ITEM);
+        if (data == null || data.isEmpty()) {
+            return null;
+        }
+        try {
+            ItemStack item = DataUtils.deserializeItemStack(data);
+            return item == null || item.getType().isAir() ? null : item;
+        }
+        catch (Exception ex) {
+            return null;
+        }
     }
 
     void input() {
@@ -356,6 +397,15 @@ public final class StorageCache {
     }
 
     void tick(Block block) {
+        if (!this.loaded) {
+            // block data was not available when the cache was created: never write the amount back
+            // (it would overwrite the real value with 0) until it has been read once
+            reloadData();
+            if (!this.loaded) {
+                return;
+            }
+        }
+
         // input output
         input();
         output();
@@ -423,6 +473,7 @@ public final class StorageCache {
         input.setAmount(1);
 
         this.menu.replaceExistingItem(DISPLAY_SLOT, input);
+        recordStoredItem();
     }
 
     public void setEmpty() {
@@ -431,6 +482,7 @@ public final class StorageCache {
         this.material = null;
         this.menu.replaceExistingItem(DISPLAY_SLOT, EMPTY_ITEM);
         this.amount = 0;
+        recordStoredItem();
     }
 
     public boolean matches(ItemStack item) {
