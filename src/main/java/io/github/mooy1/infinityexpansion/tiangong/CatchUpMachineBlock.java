@@ -45,6 +45,9 @@ public abstract class CatchUpMachineBlock extends AbstractMachineBlock {
         if (elapsed <= 0) {
             return;
         }
+        if (!canWork(b, menu)) {
+            return;
+        }
         int ticks = elapsed;
         if (this.energyPerTick > 0) {
             ticks = Math.min(elapsed, getCharge(l) / this.energyPerTick);
@@ -59,6 +62,13 @@ public abstract class CatchUpMachineBlock extends AbstractMachineBlock {
         if (used > 0 && this.energyPerTick > 0) {
             removeCharge(l, Math.min(used, ticks) * this.energyPerTick);
         }
+    }
+
+    /**
+     * 在查电量之前调用：返回 false 表示此刻不能工作（不结算、不扣电），由子类自己更新状态格。
+     */
+    protected boolean canWork(Block b, BlockMenu menu) {
+        return true;
     }
 
     /**

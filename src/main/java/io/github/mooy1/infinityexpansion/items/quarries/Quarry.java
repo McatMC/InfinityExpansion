@@ -124,13 +124,18 @@ public final class Quarry extends CatchUpMachineBlock implements RecipeDisplayIt
     }
 
     @Override
-    protected int process(Block b, BlockMenu inv, int ticks) {
+    protected boolean canWork(Block b, BlockMenu inv) {
         if (!TgBalance.isQuarryWorld(b.getWorld())) {
             if (inv.hasViewer()) {
                 inv.replaceExistingItem(STATUS_SLOT, WRONG_WORLD);
             }
-            return 0;
+            return false;
         }
+        return true;
+    }
+
+    @Override
+    protected int process(Block b, BlockMenu inv, int ticks) {
         if (inv.hasViewer()) {
             inv.replaceExistingItem(STATUS_SLOT, MINING);
         }

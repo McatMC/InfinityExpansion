@@ -89,7 +89,8 @@ public final class StorageUnit extends MenuBlock implements DistinctiveItem {
     private static final List<StorageUnit> UNITS = new ArrayList<>();
 
     /* Instance constants */
-    private final Map<Location, StorageCache> caches = new HashMap<>();
+    // 天工：改为并发表——主线程的落盘扫描与区块加载时新建缓存可能同时发生
+    private final Map<Location, StorageCache> caches = new java.util.concurrent.ConcurrentHashMap<>();
     final int max;
 
     public StorageUnit(SlimefunItemStack item, int max, ItemStack[] recipe) {

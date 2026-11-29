@@ -83,13 +83,18 @@ public final class GeoQuarry extends CatchUpMachineBlock implements RecipeDispla
     }
 
     @Override
-    protected int process(Block b, BlockMenu inv, int ticks) {
+    protected boolean canWork(Block b, BlockMenu inv) {
         if (TgBalance.GEO_QUARRY_WORLD_RESTRICTED && !TgBalance.isQuarryWorld(b.getWorld())) {
             if (inv.hasViewer()) {
                 inv.replaceExistingItem(STATUS, Quarry.WRONG_WORLD);
             }
-            return 0;
+            return false;
         }
+        return true;
+    }
+
+    @Override
+    protected int process(Block b, BlockMenu inv, int ticks) {
         int progress = TickClock.getInt(b.getLocation(), PROGRESS_KEY, 0) + ticks;
         int count = progress / this.ticksPerOutput;
         if (count == 0) {
