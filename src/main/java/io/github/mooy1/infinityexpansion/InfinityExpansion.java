@@ -97,6 +97,13 @@ public final class InfinityExpansion extends AbstractAddon {
 
     @Override
     public void disable() {
+        // 天工：停服时把存储单元里还没落盘的数量变化交给粘液数据层（粘液随后关闭时会写完队列）
+        try {
+            io.github.mooy1.infinityexpansion.items.storage.StorageUnit.flushAll(null, 0, 0, true);
+        }
+        catch (RuntimeException | LinkageError e) {
+            getLogger().log(Level.WARNING, "Failed to flush storage units on disable", e);
+        }
     }
 
     @Nonnull

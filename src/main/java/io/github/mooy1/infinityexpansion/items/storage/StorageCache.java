@@ -8,7 +8,6 @@ import com.xzavier0722.mc.plugin.slimefun4.storage.controller.SlimefunBlockData;
 import com.xzavier0722.mc.plugin.slimefun4.storage.util.StorageCacheUtils;
 
 import lombok.Getter;
-import lombok.Setter;
 
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -25,6 +24,7 @@ import org.bukkit.persistence.PersistentDataType;
 
 import io.github.mooy1.infinityexpansion.InfinityExpansion;
 import io.github.mooy1.infinitylib.machines.MachineLore;
+import io.github.thebusybiscuit.slimefun4.implementation.Slimefun;
 import io.github.thebusybiscuit.slimefun4.libraries.dough.common.ChatColors;
 import io.github.thebusybiscuit.slimefun4.libraries.dough.items.CustomItemStack;
 import io.github.thebusybiscuit.slimefun4.utils.tags.SlimefunTag;
@@ -82,10 +82,11 @@ public final class StorageCache {
     @Getter
     private ItemMeta meta;
     private boolean voidExcess;
-    @Setter
     @Getter
     private int amount;
     private boolean loaded;
+    /** 天工：最近一次交给粘液数据层的数量；与 amount 不同即为「脏」，下一刻（或区块卸载时）必定落盘 */
+    private int savedAmount = -1;
 
     StorageCache(StorageUnit storageUnit, BlockMenu menu) {
         this.storageUnit = storageUnit;
@@ -143,6 +144,8 @@ public final class StorageCache {
                     }
                 }
             }
+            // 天工：界面存取后立刻落盘（不等下一个粘液 tick，降频时那可能很久以后）
+            flush();
             return false;
         });
 
@@ -249,6 +252,38 @@ public final class StorageCache {
         drops.add(drop);
     }
 
+    /**
+     * 外部（放置时从物品载入、其他附属的接口）改数量。改完只标脏，同一刻内由调用方或下一个粘液 tick 落盘。
+     */
+    public StorageCache amount(int amount) {
+        this.amount = amount;
+        return this;
+    }
+
+    /** 天工：数量有变化（脏）时写入方块数据，并让菜单格子在同一批写入里落盘，两者保持一致。 */
+    void flush() {
+        if (!this.loaded || this.amount == this.savedAmount) {
+            return;
+        }
+        SlimefunBlockData blockData = StorageCacheUtils.getBlock(this.menu.getLocation());
+        if (blockData == null || !blockData.isDataLoaded()) {
+            return;
+        }
+        blockData.setData(STORED_AMOUNT, String.valueOf(this.amount));
+        this.savedAmount = this.amount;
+        try {
+            Slimefun.getDatabaseManager().getBlockDataController().saveBlockInventory(blockData);
+        }
+        catch (RuntimeException ex) {
+            InfinityExpansion.log(Level.WARNING, "Storage unit at " + this.menu.getLocation()
+                    + ": could not schedule inventory save: " + ex);
+        }
+    }
+
+    boolean isDirty() {
+        return this.loaded && this.amount != this.savedAmount;
+    }
+
     void reloadData() {
         SlimefunBlockData blockData = StorageCacheUtils.getBlock(this.menu.getLocation());
         if (blockData == null || !blockData.isDataLoaded()) {
@@ -256,6 +291,7 @@ public final class StorageCache {
         }
         String amt = blockData.getData(STORED_AMOUNT);
         this.amount = amt == null ? 0 : Integer.parseInt(amt);
+        this.savedAmount = amt == null ? -1 : this.amount;
         this.voidExcess = "true".equals(blockData.getData(VOID_EXCESS));
         this.loaded = true;
         restoreStoredType();
@@ -289,6 +325,7 @@ public final class StorageCache {
                     + " had " + this.amount + " items of unknown type, resetting to empty");
             setEmpty();
             StorageCacheUtils.setData(this.menu.getLocation(), STORED_AMOUNT, "0");
+            this.savedAmount = 0;
         }
     }
 
@@ -410,8 +447,8 @@ public final class StorageCache {
         input();
         output();
 
-        // store amount
-        StorageCacheUtils.setData(this.menu.getLocation(), STORED_AMOUNT, String.valueOf(this.amount));
+        // store amount（天工：只在数量变化时写，并与菜单格子一起落盘）
+        flush();
 
         // status
         if (this.menu.hasViewer()) {

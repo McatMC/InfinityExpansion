@@ -1,5 +1,6 @@
 package io.github.mooy1.infinityexpansion.items.storage;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -15,6 +16,7 @@ import com.xzavier0722.mc.plugin.slimefun4.storage.util.StorageCacheUtils;
 
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
@@ -83,6 +85,9 @@ public final class StorageUnit extends MenuBlock implements DistinctiveItem {
             "&7加载中..."
     );
 
+    /* 天工：全部存储单元（各级一个实例），区块卸载与停服时逐个落盘 */
+    private static final List<StorageUnit> UNITS = new ArrayList<>();
+
     /* Instance constants */
     private final Map<Location, StorageCache> caches = new HashMap<>();
     final int max;
@@ -90,6 +95,7 @@ public final class StorageUnit extends MenuBlock implements DistinctiveItem {
     public StorageUnit(SlimefunItemStack item, int max, ItemStack[] recipe) {
         super(Groups.STORAGE, item, StorageForge.TYPE, recipe);
         this.max = max;
+        UNITS.add(this);
 
         addItemHandler(new BlockTicker() {
 
@@ -143,8 +149,14 @@ public final class StorageUnit extends MenuBlock implements DistinctiveItem {
         if (data != null) {
             Scheduler.run(() -> {
                 StorageCache cache = this.caches.get(b.getLocation());
+                if (cache == null) {
+                    // 放下后 1 刻内又被挖掉：物品已按原样掉落，什么都不做
+                    return;
+                }
                 cache.load(data.getFirstValue(), data.getFirstValue().getItemMeta());
                 cache.amount(data.getSecondValue());
+                // 天工：立刻落盘。原来要等第一次 tick 才写 stored，期间区块卸载或崩服内容全丢
+                cache.flush();
             });
         }
     }
@@ -186,6 +198,27 @@ public final class StorageUnit extends MenuBlock implements DistinctiveItem {
     @Override
     protected int[] getOutputSlots() {
         return new int[] { OUTPUT_SLOT };
+    }
+
+    /** 天工：把某区块里数量有变化的存储单元立刻落盘（区块卸载时调用；chunk 为 null 表示全部）。 */
+    public static int flushAll(@Nullable World world, int cx, int cz, boolean wholeWorld) {
+        int n = 0;
+        for (StorageUnit unit : UNITS) {
+            for (Map.Entry<Location, StorageCache> e : unit.caches.entrySet()) {
+                Location l = e.getKey();
+                if (world != null && !world.equals(l.getWorld())) {
+                    continue;
+                }
+                if (world != null && !wholeWorld && ((l.getBlockX() >> 4) != cx || (l.getBlockZ() >> 4) != cz)) {
+                    continue;
+                }
+                if (e.getValue().isDirty()) {
+                    e.getValue().flush();
+                    n++;
+                }
+            }
+        }
+        return n;
     }
 
     public void reloadCache(Block b) {

@@ -60,6 +60,10 @@ public final class Storage {
     );
 
     public static void setup(InfinityExpansion plugin) {
+        plugin.getServer().getPluginManager().registerEvents(new StorageFlushListener(), plugin);
+        // 天工：每个粘液 tick 周期在主线程扫一遍「脏」的存储单元（只比较整数），即使方块本身被降频跳过也按时落盘
+        int rate = io.github.thebusybiscuit.slimefun4.implementation.Slimefun.getTickerTask().getTickRate();
+        plugin.getServer().getScheduler().runTaskTimer(plugin, () -> StorageUnit.flushAll(null, 0, 0, true), rate, rate);
         new StorageForge(Groups.STORAGE, STORAGE_FORGE, RecipeType.ENHANCED_CRAFTING_TABLE, new ItemStack[] {
                 Materials.MAGSTEEL, new ItemStack(Material.ANVIL), Materials.MAGSTEEL,
                 Materials.MAGSTEEL, new ItemStack(Material.CRAFTING_TABLE), Materials.MAGSTEEL,
