@@ -28,6 +28,8 @@ import io.github.mooy1.infinityexpansion.InfinityExpansion;
 @UtilityClass
 public final class Util {
 
+    private static final org.bukkit.NamespacedKey DISPLAY_ITEM_KEY = InfinityExpansion.createKey("display_item");
+
     @Nonnull
     public static ItemStack getDisplayItem(@Nonnull ItemStack output) {
         ItemMeta meta = output.getItemMeta();
@@ -42,6 +44,10 @@ public final class Util {
         lore.add(ChatColor.GREEN + "-------------------");
         lore.add(ChatColor.GREEN + "\u21E8 点击合成");
         lore.add(ChatColor.GREEN + "-------------------");
+        // the preview must never be identical to the real result, otherwise it can be
+        // pulled out of the menu with a double click (COLLECT_TO_CURSOR) and duplicated
+        meta.setLore(lore);
+        meta.getPersistentDataContainer().set(DISPLAY_ITEM_KEY, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
         output.setItemMeta(meta);
         return output;
     }
