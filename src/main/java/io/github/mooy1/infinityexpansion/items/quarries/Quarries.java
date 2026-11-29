@@ -16,6 +16,7 @@ import io.github.mooy1.infinityexpansion.items.SlimefunExtension;
 import io.github.mooy1.infinityexpansion.items.blocks.InfinityWorkbench;
 import io.github.mooy1.infinityexpansion.items.gear.Gear;
 import io.github.mooy1.infinityexpansion.items.materials.Materials;
+import io.github.mooy1.infinityexpansion.tiangong.TgBalance;
 import io.github.mooy1.infinitylib.machines.MachineLore;
 import io.github.thebusybiscuit.slimefun4.api.MinecraftVersion;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
@@ -26,6 +27,16 @@ import io.github.thebusybiscuit.slimefun4.implementation.SlimefunItems;
 @UtilityClass
 public final class Quarries {
 
+    /* 天工：各级采石场的单次产量、能耗、周期倍率（config.yml 的 tiangong.quarry.*，见 docs/balance-tiangong.md） */
+    private static final int BASIC_AMOUNT = TgBalance.quarryAmount("basic");
+    private static final int BASIC_ENERGY = TgBalance.quarryEnergy("basic");
+    private static final int ADVANCED_AMOUNT = TgBalance.quarryAmount("advanced");
+    private static final int ADVANCED_ENERGY = TgBalance.quarryEnergy("advanced");
+    private static final int VOID_AMOUNT = TgBalance.quarryAmount("void");
+    private static final int VOID_ENERGY = TgBalance.quarryEnergy("void");
+    private static final int INFINITY_AMOUNT = TgBalance.quarryAmount("infinity");
+    private static final int INFINITY_ENERGY = TgBalance.quarryEnergy("infinity");
+
     public static final SlimefunItemStack BASIC_QUARRY = new SlimefunItemStack(
             "BASIC_QUARRY",
             Material.CHISELED_SANDSTONE,
@@ -33,8 +44,8 @@ public final class Quarries {
             "&7自动挖主世界矿物",
             "&c只能在矿权地块中运转",
             "",
-            MachineLore.speed(1),
-            MachineLore.energyPerSecond(300)
+            MachineLore.speed(BASIC_AMOUNT),
+            MachineLore.energyPerSecond(BASIC_ENERGY)
     );
     public static final SlimefunItemStack ADVANCED_QUARRY = new SlimefunItemStack(
             "ADVANCED_QUARRY",
@@ -43,8 +54,8 @@ public final class Quarries {
             "&7自动挖主世界和下界矿物",
             "&c只能在矿权地块中运转",
             "",
-            MachineLore.speed(2),
-            MachineLore.energyPerSecond(900)
+            MachineLore.speed(ADVANCED_AMOUNT),
+            MachineLore.energyPerSecond(ADVANCED_ENERGY)
     );
     public static final SlimefunItemStack VOID_QUARRY = new SlimefunItemStack(
             "VOID_QUARRY",
@@ -53,8 +64,8 @@ public final class Quarries {
             "&7自动挖主世界和下界矿物",
             "&c只能在矿权地块中运转",
             "",
-            MachineLore.speed(6),
-            MachineLore.energyPerSecond(3600)
+            MachineLore.speed(VOID_AMOUNT),
+            MachineLore.energyPerSecond(VOID_ENERGY)
     );
     public static final SlimefunItemStack INFINITY_QUARRY = new SlimefunItemStack(
             "INFINITY_QUARRY",
@@ -63,8 +74,8 @@ public final class Quarries {
             "&7自动挖主世界和下界矿物",
             "&c只能在矿权地块中运转",
             "",
-            MachineLore.speed(64),
-            MachineLore.energyPerSecond(36000)
+            MachineLore.speed(INFINITY_AMOUNT),
+            MachineLore.energyPerSecond(INFINITY_ENERGY)
     );
     public static final double DIAMOND_CHANCE = getOscillatorChance("diamond");
     public static final double REDSTONE_CHANCE = getOscillatorChance("redstone");
@@ -130,7 +141,7 @@ public final class Quarries {
                 Materials.MAGSTEEL_PLATE, SlimefunItems.CARBONADO_EDGED_CAPACITOR, Materials.MAGSTEEL_PLATE,
                 new ItemStack(Material.IRON_PICKAXE), SlimefunItems.GEO_MINER, new ItemStack(Material.IRON_PICKAXE),
                 Materials.MACHINE_CIRCUIT, Materials.MACHINE_CORE, Materials.MACHINE_CIRCUIT
-        }, 1, 6, outputs.toArray(new Material[0])).energyPerTick(300).register(plugin);
+        }, BASIC_AMOUNT, 6, TgBalance.quarryIntervalMultiplier("basic"), outputs.toArray(new Material[0])).energyPerTick(BASIC_ENERGY).register(plugin);
 
         if (section.getBoolean("quartz")) {
             new Oscillator(QUARTZ_OSCILLATOR, QUARTZ_CHANCE).register(plugin);
@@ -151,7 +162,7 @@ public final class Quarries {
                 Materials.MACHINE_PLATE, SlimefunItems.ENERGIZED_CAPACITOR, Materials.MACHINE_PLATE,
                 new ItemStack(Material.DIAMOND_PICKAXE), BASIC_QUARRY, new ItemStack(Material.DIAMOND_PICKAXE),
                 Materials.MACHINE_CIRCUIT, Materials.MACHINE_CORE, Materials.MACHINE_CIRCUIT
-        }, 2, 4, outputs.toArray(new Material[0])).energyPerTick(900).register(plugin);
+        }, ADVANCED_AMOUNT, 4, TgBalance.quarryIntervalMultiplier("advanced"), outputs.toArray(new Material[0])).energyPerTick(ADVANCED_ENERGY).register(plugin);
 
         if (coal) {
             outputs.add(Material.COAL);
@@ -161,7 +172,7 @@ public final class Quarries {
                 Materials.VOID_INGOT, SlimefunExtension.VOID_CAPACITOR, Materials.VOID_INGOT,
                 new ItemStack(Material.NETHERITE_PICKAXE), ADVANCED_QUARRY, new ItemStack(Material.NETHERITE_PICKAXE),
                 Materials.MACHINE_CIRCUIT, Materials.MACHINE_CORE, Materials.MACHINE_CIRCUIT
-        }, 6, 2, outputs.toArray(new Material[0])).energyPerTick(3600).register(plugin);
+        }, VOID_AMOUNT, 2, TgBalance.quarryIntervalMultiplier("void"), outputs.toArray(new Material[0])).energyPerTick(VOID_ENERGY).register(plugin);
 
         if (coal) {
             outputs.add(Material.COAL);
@@ -174,7 +185,7 @@ public final class Quarries {
                 Materials.VOID_INGOT, null, Materials.INFINITE_INGOT, Materials.INFINITE_INGOT, null, Materials.VOID_INGOT,
                 Materials.VOID_INGOT, null, Materials.INFINITE_INGOT, Materials.INFINITE_INGOT, null, Materials.VOID_INGOT,
                 Materials.VOID_INGOT, null, Materials.INFINITE_INGOT, Materials.INFINITE_INGOT, null, Materials.VOID_INGOT
-        }, 64, 1, outputs.toArray(new Material[0])).energyPerTick(36000).register(plugin);
+        }, INFINITY_AMOUNT, 1, TgBalance.quarryIntervalMultiplier("infinity"), outputs.toArray(new Material[0])).energyPerTick(INFINITY_ENERGY).register(plugin);
     }
 
 }

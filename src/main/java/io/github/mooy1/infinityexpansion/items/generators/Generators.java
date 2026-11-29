@@ -1,5 +1,7 @@
 package io.github.mooy1.infinityexpansion.items.generators;
 
+import io.github.mooy1.infinityexpansion.tiangong.TgBalance;
+
 import lombok.experimental.UtilityClass;
 
 import org.bukkit.Material;
@@ -25,9 +27,10 @@ public final class Generators {
     private static final int BASIC_SOLAR_ENERGY = 9;
     private static final int ADVANCED_SOLAR_ENERGY = 150;
     private static final int CELESTIAL_ENERGY = 750;
-    private static final int VOID_ENERGY = 3000;
-    private static final int INFINITY_ENERGY = 60_000;
-    private static final int INFINITY_REACTOR_ENERGY = 120_000;
+    // 天工：虚空/无尽发电机与无尽反应堆的发电量（原 3000 / 60000 / 120000，见 docs/balance-tiangong.md）
+    private static final int VOID_ENERGY = TgBalance.VOID_PANEL_ENERGY;
+    private static final int INFINITY_ENERGY = TgBalance.INFINITE_PANEL_ENERGY;
+    private static final int INFINITY_REACTOR_ENERGY = TgBalance.INFINITY_REACTOR_ENERGY;
 
     public static final SlimefunItemStack INFINITY_REACTOR = new SlimefunItemStack(
             "INFINITY_REACTOR",

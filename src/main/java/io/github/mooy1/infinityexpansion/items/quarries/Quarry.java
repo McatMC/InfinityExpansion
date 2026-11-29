@@ -70,12 +70,20 @@ public final class Quarry extends CatchUpMachineBlock implements RecipeDisplayIt
 
     public Quarry(ItemGroup category, SlimefunItemStack item, RecipeType type, ItemStack[] recipe,
                   int speed, int chance, Material... outputs) {
+        this(category, item, type, recipe, speed, chance, 1, outputs);
+    }
+
+    /**
+     * @param intervalMultiplier 天工：本级采石场的产出周期 = quarry-options.ticks-per-output × 该倍率
+     */
+    public Quarry(ItemGroup category, SlimefunItemStack item, RecipeType type, ItemStack[] recipe,
+                  int speed, int chance, int intervalMultiplier, Material... outputs) {
         super(category, item, type, recipe);
 
         this.speed = speed;
         this.chance = chance;
         this.outputs = outputs;
-        this.interval = INTERVAL;
+        this.interval = INTERVAL * Math.max(1, intervalMultiplier);
     }
 
     @Override

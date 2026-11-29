@@ -1,5 +1,7 @@
 package io.github.mooy1.infinityexpansion.items.mobdata;
 
+import io.github.mooy1.infinityexpansion.tiangong.TgBalance;
+
 import org.bukkit.Material;
 
 public enum MobDataTier {
@@ -17,10 +19,12 @@ public enum MobDataTier {
     ADVANCED(4, 600, Material.DIAMOND_CHESTPLATE),
 
     // ex: wither
-    MINI_BOSS(32, 4500, Material.NETHERITE_CHESTPLATE),
+    // 天工：经验 32 → 8，每 8 次模拟掉落一次（见 docs/balance-tiangong.md）
+    MINI_BOSS(TgBalance.MINI_BOSS_XP, 4500, Material.NETHERITE_CHESTPLATE, TgBalance.MINI_BOSS_DROP_EVERY),
 
     // ex: ender dragon
-    BOSS(96, 9000, Material.NETHERITE_CHESTPLATE);
+    // 天工：经验 96 → 24，每 8 次模拟掉落一次
+    BOSS(TgBalance.BOSS_XP, 9000, Material.NETHERITE_CHESTPLATE, TgBalance.BOSS_DROP_EVERY);
 
     final int xp;
     final int energy;

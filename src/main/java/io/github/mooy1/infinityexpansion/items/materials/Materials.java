@@ -1,5 +1,8 @@
 package io.github.mooy1.infinityexpansion.items.materials;
 
+import io.github.mooy1.infinityexpansion.tiangong.TgBalance;
+import io.github.thebusybiscuit.slimefun4.libraries.dough.items.CustomItemStack;
+
 import java.util.Arrays;
 
 import lombok.experimental.UtilityClass;
@@ -314,7 +317,9 @@ public final class Materials {
                 VOID_DUST, VOID_DUST, VOID_DUST,
                 VOID_DUST, VOID_DUST, VOID_DUST
         });
-        registerSmeltery(INFINITE_INGOT, EARTH_SINGULARITY, MYTHRIL, FORTUNE_SINGULARITY, MAGIC_SINGULARITY, VOID_INGOT, METAL_SINGULARITY);
+        // 天工：无尽锭每种材料的数量 ×2（只改数量，不改种类；见 docs/balance-tiangong.md）
+        registerSmeltery(INFINITE_INGOT, tgAmount(EARTH_SINGULARITY), tgAmount(MYTHRIL), tgAmount(FORTUNE_SINGULARITY),
+                tgAmount(MAGIC_SINGULARITY), tgAmount(VOID_INGOT), tgAmount(METAL_SINGULARITY));
         registerSmeltery(FORTUNE_SINGULARITY, GOLD_SINGULARITY, DIAMOND_SINGULARITY, EMERALD_SINGULARITY, NETHERITE_SINGULARITY, ADAMANTITE);
         registerSmeltery(MAGIC_SINGULARITY, REDSTONE_SINGULARITY, LAPIS_SINGULARITY, QUARTZ_SINGULARITY, MAGNESIUM_SINGULARITY, MAGNONIUM);
         registerSmeltery(EARTH_SINGULARITY, COBBLE_4, COAL_SINGULARITY, IRON_SINGULARITY, COPPER_SINGULARITY, LEAD_SINGULARITY);
@@ -393,6 +398,10 @@ public final class Materials {
         new Singularity(LAPIS_SINGULARITY, Material.LAPIS_LAZULI, 1500).register(plugin);
         new Singularity(QUARTZ_SINGULARITY, Material.QUARTZ, 1500).register(plugin);
         new Singularity(INFINITY_SINGULARITY, INFINITE_INGOT, 100).register(plugin);
+    }
+
+    private static ItemStack tgAmount(SlimefunItemStack item) {
+        return new CustomItemStack(item, TgBalance.INFINITY_INGOT_RECIPE_AMOUNT);
     }
 
     private static void registerEnhanced(SlimefunItemStack item, ItemStack[] recipe) {

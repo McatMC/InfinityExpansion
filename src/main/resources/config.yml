@@ -4,7 +4,8 @@ auto-update: true
 balance-options:
 
   # 设置奇点消耗材料的倍数
-  singularity-cost-multiplier: 1.0
+  # 天工开物：1.0 → 4.0（见 docs/balance-tiangong.md）
+  singularity-cost-multiplier: 4.0
 
   # 允许装备材质转换器更改 Slimefun 中装备的材质。
   # 钻石装备可升级为下界合金，但部分附属插件的物品可能在升级后无法使用
@@ -29,12 +30,13 @@ mob-simulation-options:
 quarry-options:
 
   # 每次生成矿物时, 生产加速器激活的概率 (范围: 0~1)
+  # 天工开物：0.5 → 0.25（加成减半）
   oscillators:
-    lapis: .5
-    diamond: .5
-    redstone: .5
-    quartz: .5
-    emerald: .5
+    lapis: .25
+    diamond: .25
+    redstone: .25
+    quartz: .25
+    emerald: .25
 
   # 每隔多少粘液刻输出产物
     #  # 在没有更改 Slimefun 设置的情况下，1 粘液刻 = 0.5 秒
@@ -143,6 +145,27 @@ tiangong:
     allowed-worlds:
       - tg_claims
       - tg_claims_nether
+    # 各级采石场：amount = 每次产出的数量，energy = 每粘液刻耗电（J），
+    # interval-multiplier = 产出周期是 quarry-options.ticks-per-output 的几倍
+    # 原值：基础 1/300、高级 2/900、虚空 6/3600、无尽 64/36000，周期都是 1 倍
+    basic:
+      amount: 1
+      energy: 300
+      interval-multiplier: 1
+    advanced:
+      amount: 2
+      energy: 900
+      interval-multiplier: 1
+    # 虚空矿机：每 10 秒 3 个（原每 5 秒 6 个，即单次产量 ÷4），耗电 ×2
+    void:
+      amount: 3
+      energy: 7200
+      interval-multiplier: 2
+    # 无尽矿机：每 5 秒 16 个（原 64，÷4），耗电 ×2
+    infinity:
+      amount: 16
+      energy: 72000
+      interval-multiplier: 1
 
   # 地理资源矿机（GEO_QUARRY）是否也只在上面的世界运转
   geo-quarry:
@@ -152,3 +175,33 @@ tiangong:
   messages:
     quarry-wrong-world: '&c只能在矿权地块中运转'
     quarry-wrong-world-hint: '&7请将它放置在矿权地块内'
+
+  # 自动农场（BASIC/ADVANCED/INFINITY_VIRTUAL_FARM）产出周期倍率（原 1，即 300/60/12 粘液刻）
+  virtual-farm:
+    interval-multiplier: 2
+
+  # 虚空收集者：每产出 1 个虚空粒所需的进度（每刻增加的进度 = 速度 1 / 64）
+  void-harvester:
+    basic-time: 1024
+    # 无尽虚空收集者：原 1024（8 秒 1 个），周期 ×4
+    infinite-time: 4096
+
+  # 生物模拟室的 BOSS 芯片：凋灵（mini-boss）、末影龙（boss）
+  # xp = 每次模拟的经验（原 32 / 96，÷4）；drop-every = 每几次模拟掉落一次（原 1，即产出 ÷8）
+  mob-simulation:
+    mini-boss:
+      xp: 8
+      drop-every: 8
+    boss:
+      xp: 24
+      drop-every: 8
+
+  # 发电量（J / 粘液刻）。原值：虚空发电机 3000、无尽发电机 60000、无尽反应堆 120000
+  generators:
+    void-panel: 1000
+    infinite-panel: 12000
+    infinity-reactor: 40000
+
+  # 无尽锭（冶炼炉）配方中每种材料的数量（原 1）
+  infinity-ingot:
+    recipe-amount: 2
