@@ -1,14 +1,14 @@
 # 无尽贪婪·天工版：数值改动表
 
-分支 `tiangong-balance`（`/git/addons/InfinityExpansion.git`），基于 audit-c 的 `tiangong`（`2c1bb16`）。
+分支 `tiangong-balance`，基于修复版 `tiangong` 分支（`2c1bb16`）。
 所有新值都写在 `src/main/resources/config.yml`（`balance-options`、`quarry-options` 与新增的 `tiangong` 一节），**改配置即可再调，不用改代码**；物品 ID 一个都没有改。
 
 单位：1 粘液刻（sft）= 10 游戏刻 = 0.5 秒（20 TPS 时）；1 小时 = 7200 sft。物品说明的「J/s」由 InfinityLib 按实际粘液周期换算；下表的耗电与发电数值以 J/sft 记。
-「实测」一列见 `/tg/out/ie-balance/verify.md`（测试服 LoongPur 1.21.6 + 汉化版粘液 fork `331a7f5-tiangong`）。
+「实测」一列为测试服（LoongPur 1.21.6 + 汉化版粘液 fork `331a7f5-tiangong`）上的实测结果。
 
 ## 基准
 
-- **天工 t3 标准压水堆**：`/git/TianGongTech.git` 还没有 `docs/balance-t3.md`（tgt-s3 正在做）。tgt-s3 的进度稿（`/tg/out/tgt-s3/progress.md`「已定的设计」）定为满功率 **2000 J/sft = 8 座粘液原版核反应堆**（原版核反应堆 250 J/sft，`SlimefunItemSetup.java:7371-7372`），落在设计稿「6–10 座」区间内。下文按 2000 J/sft 计，balance-t3 定稿后若有变化需重算。**待核实**。
+- **天工 t3 标准压水堆**：天工科技第 3 季的设计稿定为满功率 **2000 J/sft = 8 座粘液原版核反应堆**（原版核反应堆 250 J/sft，`SlimefunItemSetup.java:7371-7372`），落在设计稿「6–10 座」区间内。下文按 2000 J/sft 计，balance-t3 定稿后若有变化需重算。**待核实**。
 - **规则**（任务书）：无尽系列任何单台机器的产出不超过同赛季天工产线的 2 倍，且前期投入更高。S4 的天工 t4（超导、特高压、快堆）还没有数值，所以 S4–S6 都只能先拿 t3 压水堆对照。
 
 ## 改动总表
@@ -64,6 +64,6 @@
 
 ## 接入事项（不在本仓库，需要别的执行者改）
 
-- **MiaoSkyCore `claims.yml` 的放置白名单**（`origin/world:src/main/resources/claims.yml` 的 `whitelist.ids`）目前没有任何 IE 机器，矿权地块里放不下采石场。开放 ie2 时需追加：`BASIC_QUARRY`、`ADVANCED_QUARRY`、`VOID_QUARRY`、`INFINITY_QUARRY`、`GEO_QUARRY`，以及给它们供电的 IE 发电机（按需）。
+- **MiaoSkyCore `claims.yml` 的放置白名单**（`claims.yml` 的 `whitelist.ids`）目前没有任何 IE 机器，矿权地块里放不下采石场。开放 ie2 时需追加：`BASIC_QUARRY`、`ADVANCED_QUARRY`、`VOID_QUARRY`、`INFINITY_QUARRY`、`GEO_QUARRY`，以及给它们供电的 IE 发电机（按需）。
 - **MiaoSkyCore `season.yml`**：`s4.layers` 只有 `infinity_1`，缺 S4 第 4 周的 `updates: [{date: 2027-07-16, layers: [infinity_2]}]`；`s5`、`s6` 缺 `infinity_3`、`infinity_4`。
 - **sf-perf 的降频白名单**：本 fork 之后，IE 的 Quarry / Mob Simulation / Virtual Farm / Void Harvester / Geo Quarry / Stoneworks Factory 不需要再列。
