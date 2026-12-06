@@ -1,5 +1,5 @@
-# 启用自动更新
-auto-update: true
+# 天工定制分支由发布流程统一更新，禁止被上游自动更新覆盖。
+auto-update: false
 
 balance-options:
 

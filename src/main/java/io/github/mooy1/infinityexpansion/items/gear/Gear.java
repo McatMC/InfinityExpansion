@@ -49,7 +49,7 @@ public final class Gear {
             Material.NETHERITE_CHESTPLATE,
             "&b无尽胸甲",
             "&7力量 II",
-            "&7生命提升 I",
+            "&7抗性提升 I",
             "&7火焰抗性 I",
             "&7蜜蜂毒针保护"
     );

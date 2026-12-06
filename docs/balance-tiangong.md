@@ -3,7 +3,7 @@
 分支 `tiangong-balance`（`/git/addons/InfinityExpansion.git`），基于 audit-c 的 `tiangong`（`2c1bb16`）。
 所有新值都写在 `src/main/resources/config.yml`（`balance-options`、`quarry-options` 与新增的 `tiangong` 一节），**改配置即可再调，不用改代码**；物品 ID 一个都没有改。
 
-单位：1 粘液刻（sft）= 10 游戏刻 = 0.5 秒（20 TPS 时）；1 小时 = 7200 sft。物品说明里的「J/s」实际是「J/sft」（原版写法，未改）。
+单位：1 粘液刻（sft）= 10 游戏刻 = 0.5 秒（20 TPS 时）；1 小时 = 7200 sft。物品说明的「J/s」由 InfinityLib 按实际粘液周期换算；下表的耗电与发电数值以 J/sft 记。
 「实测」一列见 `/tg/out/ie-balance/verify.md`（测试服 LoongPur 1.21.6 + 汉化版粘液 fork `331a7f5-tiangong`）。
 
 ## 基准
